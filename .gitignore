@@ -1,0 +1,27 @@
+# מפתחות — לעולם לא
+.env
+
+# הדאטה של המשתמש — פרטית, לא עולה לשום מקום
+business-context.md
+context/
+annual-plan-settings.md
+plans/
+outputs/
+data/
+*.csv
+*.xlsx
+*.xls
+
+# תיקיית הצילום — לא חלק מהחבילה
+demo/
+.filming/
+
+# מערכת
+.DS_Store
+node_modules/
+
+# התסריט והפרסום — פנימי, לא לריפו הציבורי
+*תסריט*
+script/
+publishing/
+VIDEO.md

@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>תוכנית שנתית</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --card:#fff; --ink:#1c1b18; --muted:#6b675e; --line:#e2ded4; --tag:#efece5;
+    --g1:#2f5fa8; --g2:#2e7d5b; --g3:#b8741a; --ai:#5a3f8f;
+    --past:#c9c3b5; --target:#1c1b18;
+    --red:#c8322b; --red-bg:#fbe9e7; --warn-bg:#fdf5e6; --warn:#9a6212;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,"Segoe UI",Arial,"Noto Sans Hebrew",sans-serif}
+  .wrap{max-width:1100px;margin:0 auto;padding:28px 20px 60px}
+  header h1{margin:0 0 4px;font-size:32px}
+  header .sub{color:var(--muted);font-size:14px}
+  h2{font-size:22px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+  section{margin-top:34px}
+  .lead{color:var(--muted);font-size:14px;margin:0 0 14px}
+  [hidden]{display:none!important}
+  .coverage{margin:18px 0 0;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-right:5px solid var(--ink);border-radius:8px;font-size:15px}
+  .coverage b{display:block;margin-bottom:4px}
+  .coverage .missing{color:var(--warn);font-weight:600}
+  .alert{margin-top:12px;padding:12px 16px;background:var(--red-bg);border:1px solid #f0c4bf;border-right:5px solid var(--red);border-radius:8px}
+  .help{position:relative;display:inline-block;width:20px;height:20px;border-radius:50%;background:var(--tag);font-size:12px;text-align:center;line-height:20px;cursor:help;font-weight:400;flex:none}
+  .help::after{content:attr(data-tip);position:absolute;right:0;top:26px;width:min(280px,80vw);background:var(--ink);color:#fff;font-size:13px;line-height:1.45;padding:10px 12px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .15s;z-index:5;font-weight:400}
+  .help.flip::after{right:auto;left:0}
+  .help:hover::after,.help:focus::after{opacity:1}
+  html,body{overflow-x:hidden}
+  .tabs{display:flex;gap:8px;margin:18px 0 0}
+  .tabs button{border:1px solid var(--line);background:var(--card);padding:8px 16px;border-radius:999px;cursor:pointer;font:inherit}
+  .tabs button.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+  /* KPIs */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  @media (max-width:760px){.kpis{grid-template-columns:1fr 1fr}}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  .kpi .label{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center}
+  .kpi .val{font-size:26px;font-weight:700;margin-top:2px}
+  .kpi .note{font-size:13px;color:var(--muted)}
+  /* chart */
+  .chart{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 16px 10px;margin-top:14px}
+  .legend{display:flex;gap:16px;font-size:13px;color:var(--muted);margin-bottom:10px;flex-wrap:wrap}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-left:5px}
+  .bars{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;align-items:end;height:200px;direction:rtl}
+  .mcol{display:flex;gap:2px;align-items:end;justify-content:center;height:100%;position:relative}
+  .bar{width:42%;border-radius:4px 4px 0 0;min-height:2px;position:relative}
+  .bar.past{background:var(--past)} .bar.target{background:var(--target)}
+  .bar.missing{background:repeating-linear-gradient(45deg,#eee,#eee 4px,#fff 4px,#fff 8px);border:1px dashed var(--past);height:30px}
+  .bar:hover::after{content:attr(data-v);position:absolute;bottom:100%;right:50%;transform:translateX(50%);background:var(--ink);color:#fff;font-size:12px;padding:3px 7px;border-radius:5px;white-space:nowrap;margin-bottom:4px;z-index:3}
+  .mlabels{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;font-size:12px;color:var(--muted);text-align:center;margin-top:6px}
+  .obs{margin:14px 0 0;padding:0;list-style:none}
+  .obs li{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:8px;display:flex;gap:10px;align-items:flex-start}
+  .src{font-size:12px;background:var(--tag);padding:2px 8px;border-radius:999px;color:var(--muted);white-space:nowrap;margin-top:2px}
+  .est{font-size:12px;color:var(--warn);background:var(--warn-bg);padding:2px 8px;border-radius:999px;white-space:nowrap}
+  /* goals */
+  .goals{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media (max-width:900px){.goals{grid-template-columns:1fr}}
+  .goal{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;border-top:6px solid var(--g1)}
+  .goal.G2{border-top-color:var(--g2)} .goal.G3{border-top-color:var(--g3)}
+  .goal .num{font-size:13px;color:var(--muted)}
+  .goal h3{margin:2px 0 6px;font-size:19px;line-height:1.35}
+  .goal .by{font-size:14px;font-weight:600}
+  .goal dl{margin:10px 0 0;font-size:14px}
+  .goal dt{color:var(--muted);font-size:12px;margin-top:8px}
+  .goal dd{margin:0}
+  .ms{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:12px}
+  .ms div{background:var(--tag);border-radius:6px;padding:6px;font-size:12px;text-align:center}
+  .ms b{display:block;font-size:11px;color:var(--muted);font-weight:600}
+  /* table */
+  .tablewrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}
+  table{border-collapse:collapse;width:100%;min-width:640px}
+  th,td{padding:10px 12px;text-align:right;vertical-align:top;border-bottom:1px solid var(--line);font-size:15px}
+  th{font-size:13px;color:var(--muted);font-weight:600;background:#faf9f6}
+  tr:last-child td{border-bottom:0}
+  .gtag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:600;color:#fff;white-space:nowrap}
+  .gtag.G1{background:var(--g1)} .gtag.G2{background:var(--g2)} .gtag.G3{background:var(--g3)}
+  /* AI roadmap */
+  .order{background:var(--card);border:1px solid var(--line);border-right:5px solid var(--ai);border-radius:8px;padding:10px 14px;font-size:14px;margin-bottom:14px}
+  .road{display:flex;flex-direction:column;gap:12px}
+  .qrow{display:grid;grid-template-columns:44px repeat(3,1fr);gap:10px;align-items:stretch}
+  .qlabel{font-weight:700;color:var(--ai);padding-top:14px;text-align:center}
+  @media (max-width:900px){.qrow{grid-template-columns:1fr}.qlabel{text-align:right;padding-top:6px}}
+  .q a.club{display:inline-block;background:#eef3fb;border:1px solid #cfdbef;border-radius:6px;padding:3px 8px;text-decoration:none;font-size:12px}
+  .q .noclub{font-size:12px;color:var(--muted)}
+  .q{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;border-top:6px solid var(--ai);display:flex;flex-direction:column}
+  .q .qh{font-size:13px;color:var(--muted);font-weight:600}
+  .q h3{margin:4px 0 8px;font-size:17px;line-height:1.35}
+  .q .row{font-size:13px;margin-top:6px}
+  .q .row b{display:block;color:var(--muted);font-weight:600;font-size:12px}
+  .q .first{margin-top:auto;padding-top:10px}
+  .q .first label{display:flex;gap:8px;align-items:flex-start;background:#f3f0f8;border-radius:8px;padding:8px 10px;font-size:13px;cursor:pointer}
+  .q.done .first label span{text-decoration:line-through;color:var(--muted)}
+  .q a{color:var(--ai)}
+  .q.empty{border-top-color:var(--line);color:var(--muted);font-size:14px}
+  /* checkins */
+  .ck{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+  .ck h3{margin:0 0 8px;font-size:18px}
+  .ck.off{border-right:5px solid var(--red);background:var(--red-bg)}
+  .ok{color:var(--g2);font-weight:600} .bad{color:var(--red);font-weight:600}
+  details.panel{margin-top:34px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 16px}
+  details.panel summary{cursor:pointer;font-weight:600}
+  .panel .prow{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:10px 0}
+  .panel button{font:inherit;font-size:14px;padding:6px 12px;border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer}
+  footer{margin-top:30px;color:var(--muted);font-size:13px}
+  @media print{
+    body{background:#fff} .tabs,details.panel,input[type=checkbox]{display:none!important}
+    section,.goal,.q,.chart{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="title"></h1>
+    <div class="sub" id="sub"></div>
+  </header>
+
+  <div class="coverage" id="coverage"></div>
+  <div class="alert" id="capacity" hidden></div>
+
+  <div class="tabs" id="tabs" hidden>
+    <button data-tab="plan" class="active">התוכנית</button>
+    <button data-tab="check">מול היעד</button>
+  </div>
+
+  <div id="view-plan">
+    <section>
+      <h2><span id="mirror-title"></span> <span class="help" tabindex="0" data-tip="כל המספרים כאן מחושבים מקובץ ההכנסות שנתת, לפני מע״מ, רק מהמסמכים שנספרו (ראה שורת הכיסוי). לא הערכות ולא השוואה לשוק.">?</span></h2>
+      <p class="lead">מה באמת קרה, מהקובץ. לא מהתחושה.</p>
+      <div class="kpis">
+        <div class="kpi"><div class="label">הכנסה שנתית <span class="help" tabindex="0" data-tip="סכום כל המסמכים שנספרו, לפני מע״מ. חשבוניות זיכוי מופחתות. קבלות ודרישות תשלום לא נספרות - הן לא הכנסה נוספת.">?</span></div><div class="val" id="k-total"></div><div class="note" id="k-total-n"></div></div>
+        <div class="kpi"><div class="label">לקוחות משלמים <span class="help" tabindex="0" data-tip="לקוחות ייחודיים עם לפחות מסמך אחד שנספר. ׳חוזרים׳ = הכנסה בשלושה חודשים שונים או יותר.">?</span></div><div class="val" id="k-clients"></div><div class="note" id="k-clients-n"></div></div>
+        <div class="kpi"><div class="label">3 הגדולים <span class="help" tabindex="0" data-tip="איזה חלק מההכנסה הגיע משלושת הלקוחות הגדולים. ככל שהמספר גבוה יותר, עזיבה של לקוח אחד מורגשת יותר.">?</span></div><div class="val" id="k-top3"></div><div class="note" id="k-top3-n"></div></div>
+        <div class="kpi"><div class="label">עסקה ממוצעת <span class="help" tabindex="0" data-tip="ההכנסה השנתית חלקי מספר המסמכים שנספרו. זה המספר שמחשבים איתו כמה לקוחות חדשים צריך כדי להגיע ליעד.">?</span></div><div class="val" id="k-deal"></div><div class="note" id="k-deal-n"></div></div>
+      </div>
+      <div class="chart">
+        <div class="legend"><span><i style="background:var(--past)"></i><span id="lg-past"></span></span><span><i style="background:var(--target)"></i><span id="lg-target"></span></span><span><i style="background:repeating-linear-gradient(45deg,#ddd,#ddd 3px,#fff 3px,#fff 6px)"></i>חסר בקובץ</span></div>
+        <div class="bars" id="bars"></div>
+        <div class="mlabels" id="mlabels"></div>
+      </div>
+      <ul class="obs" id="obs"></ul>
+    </section>
+
+    <section>
+      <h2>שלושה יעדים <span class="help" tabindex="0" data-tip="כל יעד: מה, עד מתי, ועל סמך מה - מספר מהקובץ או תשובה מהראיון. ׳מה צריך להיות נכון׳ הוא החשבון שמאחורי היעד.">?</span></h2>
+      <p class="lead" id="goals-lead"></p>
+      <div class="goals" id="goals"></div>
+    </section>
+
+    <section>
+      <h2>יעד חודשי <span class="help" tabindex="0" data-tip="היעד השנתי מחולק לפי הצורה של השנה שעברה: חודש שהיה חלש מקבל יעד נמוך יותר. זה לא כישלון, זה העסק. בסוף כל רבעון - הסכום המצטבר.">?</span></h2>
+      <p class="lead" id="monthly-lead"></p>
+      <div class="tablewrap"><table id="monthly"></table></div>
+    </section>
+
+    <section>
+      <h2>מה מפסיקים <span class="help" tabindex="0" data-tip="יעד חדש בלי לפנות זמן הוא משאלה. כל פריט כאן בא מהקובץ (לקוחות קטנים) או מהראיון, ומסומן איזה יעד הוא משרת.">?</span></h2>
+      <p class="lead">מה יוצא מהשבוע, כדי שיהיה מקום ליעדים.</p>
+      <div class="tablewrap"><table id="stop"></table></div>
+    </section>
+
+    <section>
+      <h2>ה-AI שמקרב לכל יעד <span class="help" tabindex="0" data-tip="כל הטמעה מחוברת ליעד ולחסם שעומד בדרכו. אחת בחודש, לא יותר. 🎓 = יש על זה הדרכה במועדון. הצעד של השבוע הראשון לוקח שעה.">?</span></h2>
+      <p class="lead">הטמעה חדשה אחת בכל חודש: שבוע ראשון מקימים, שאר החודש משתמשים, בסוף החודש בודקים את המדד. <b id="road-count"></b></p>
+      <div class="order" id="order"></div>
+      <div class="road" id="road"></div>
+    </section>
+  </div>
+
+  <div id="view-check" hidden></div>
+
+  <details class="panel" id="panel">
+    <summary>הגדרות</summary>
+    <div class="prow">
+      <button id="reset">אפס סימוני ׳בוצע׳</button>
+      <button onclick="window.print()">הדפסה</button>
+    </div>
+  </details>
+
+  <footer id="foot"></footer>
+</div>
+
+<script>
+const DATA = /*DATA*/{}/*/DATA*/;
+
+const MONTHS_FULL = ["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
+const MONTHS = ["ינו׳","פבר׳","מרץ","אפר׳","מאי","יוני","יולי","אוג׳","ספט׳","אוק׳","נוב׳","דצמ׳"];
+const ils = n => (n === null || n === undefined) ? "חסר" : Math.round(n).toLocaleString("he-IL") + " ₪";
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const KEY = "annual-plan:" + (DATA.business || "") + ":" + (DATA.year || "");
+let state = {};
+try { state = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { state = {}; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+state.done = state.done || {};
+
+const M = DATA.mirror || {}, C = DATA.coverage || {}, T = DATA.targetPlan || null;
+
+document.title = "תוכנית " + (DATA.year || "") + " — " + (DATA.business || "");
+document.getElementById("title").textContent = "תוכנית " + (DATA.year || "") + " — " + (DATA.business || "");
+document.getElementById("sub").textContent = "נבנתה " + (DATA.date || "") + " · על בסיס " + (DATA.baseYear || "");
+document.getElementById("mirror-title").textContent = (DATA.baseYear || "") + " במראה";
+
+// coverage — always first
+(() => {
+  const ex = C.excludedByType ? Object.entries(C.excludedByType).map(([k, v]) => k + ": " + v).join(" · ") : "";
+  const parts = [];
+  if (C.rows != null) parts.push(`<b>כיסוי</b>${C.rows} שורות בקובץ · נספרו ${C.counted}` + (C.excluded ? ` · הוצאו ${C.excluded}` + (ex ? ` (${esc(ex)})` : "") : "") + (C.review ? ` · <span class="missing">לבדיקה ${C.review} - לא נספרו</span>` : ""));
+  else parts.push(`<b>כיסוי</b><span class="missing">אין קובץ הכנסות - המספרים הם הערכת בעל העסק</span>`);
+  if (C.monthsMissing && C.monthsMissing.length) parts.push(`<span class="missing">חודשים חסרים בקובץ: ${C.monthsMissing.map(m => MONTHS[m - 1]).join(", ")}</span>`);
+  if (C.partialMonth) parts.push(`${MONTHS[C.partialMonth - 1]} עוד לא נגמר - מוצג בגרף (*), לא נכלל בממוצעים ובעונתיות`);
+  if (C.statusChange) parts.push(esc(C.statusChange));
+  if (C.vatNote) parts.push(esc(C.vatNote));
+  if (C.skippedQuestions && C.skippedQuestions.length) parts.push(`<span class="missing">לא נבדק: ${C.skippedQuestions.map(esc).join(" · ")}</span>`);
+  document.getElementById("coverage").innerHTML = parts.join("<br>");
+})();
+
+if (DATA.capacityWarning) {
+  const el = document.getElementById("capacity");
+  el.hidden = false;
+  el.innerHTML = "<b>קיבולת:</b> " + esc(DATA.capacityWarning);
+}
+
+// KPIs
+document.getElementById("k-total").textContent = ils(M.total);
+document.getElementById("k-total-n").textContent = M.avgMonth != null ? "ממוצע לחודש מלא " + ils(M.avgMonth) + ((C.monthsMissing || []).length || C.partialMonth ? " · קצב שנתי " + ils(M.runRate) : "") : "";
+document.getElementById("k-clients").textContent = M.clients ?? "חסר";
+document.getElementById("k-clients-n").textContent = M.returningClients != null ? M.returningClients + " חוזרים" : "";
+document.getElementById("k-top3").textContent = M.top3Share != null ? M.top3Share + "%" : "חסר";
+document.getElementById("k-top3-n").textContent = M.top1Share != null ? "הגדול לבדו " + M.top1Share + "%" : "";
+document.getElementById("k-deal").textContent = ils(M.avgDeal);
+document.getElementById("k-deal-n").textContent = (M.docsCounted != null ? M.docsCounted + " מסמכים" : "") +
+  ((M.retainers || []).length ? " · ריטיינרים: " + M.retainers.map(r => r.name + " " + ils(r.monthlyAvg) + "/חודש").join(", ") : "");
+
+// chart: base year vs target
+(() => {
+  const past = (M.months || []).reduce((a, x) => (a[x.month] = x.income, a), {});
+  const partial = (M.months || []).reduce((a, x) => (a[x.month] = !!x.partial, a), {});
+  const tgt = T ? T.monthly.reduce((a, x) => (a[x.month] = x.target, a), {}) : {};
+  const max = Math.max(1, ...Object.values(past).filter(v => v != null), ...Object.values(tgt));
+  document.getElementById("lg-past").textContent = (DATA.baseYear || "") + " בפועל";
+  document.getElementById("lg-target").textContent = "יעד " + (DATA.year || "");
+  let bars = "", labels = "";
+  for (let m = 1; m <= 12; m++) {
+    const p = past[m];
+    const pb = (p === null || p === undefined)
+      ? `<div class="bar missing" data-v="${MONTHS[m - 1]}: חסר"></div>`
+      : `<div class="bar past" style="height:${(p / max) * 100}%" data-v="${MONTHS[m - 1]} ${DATA.baseYear}: ${ils(p)}${partial[m] ? " (חלקי)" : ""}"></div>`;
+    const tb = tgt[m] != null ? `<div class="bar target" style="height:${(tgt[m] / max) * 100}%" data-v="יעד ${MONTHS[m - 1]}: ${ils(tgt[m])}"></div>` : "";
+    bars += `<div class="mcol">${pb}${tb}</div>`;
+    labels += `<div>${MONTHS[m - 1]}${partial[m] ? "*" : ""}</div>`;
+  }
+  document.getElementById("bars").innerHTML = bars;
+  document.getElementById("mlabels").innerHTML = labels;
+})();
+
+document.getElementById("obs").innerHTML = (DATA.observations || []).map(o =>
+  `<li><span style="flex:1">${esc(o.text)}</span><span class="src">${esc(o.source || "הקובץ")}</span></li>`).join("");
+
+// goals
+const goalName = id => { const g = (DATA.goals || []).find(x => x.id === id); return g ? g.short || g.what : id; };
+document.getElementById("goals-lead").textContent = (DATA.goals || []).length ? "אושרו " + (DATA.date || "") + "." : "";
+document.getElementById("goals").innerHTML = (DATA.goals || []).map((g, i) => `
+  <div class="goal ${esc(g.id)}">
+    <div class="num">יעד ${i + 1} · ${esc({income: "הכנסה", structure: "מבנה", time: "זמן", audience: "קהל"}[g.type] || g.type || "")}</div>
+    <h3>${esc(g.what)}</h3>
+    <div class="by">עד ${esc(g.by)}</div>
+    <dl>
+      <dt>על סמך</dt><dd>${(g.basis || []).map(esc).join("<br>")}</dd>
+      ${g.mustBeTrue ? `<dt>מה צריך להיות נכון</dt><dd>${esc(g.mustBeTrue)}</dd>` : ""}
+    </dl>
+    ${g.milestones && g.milestones.length ? `<div class="ms">${g.milestones.map((m, q) => `<div><b>Q${q + 1}</b>${esc(m)}</div>`).join("")}</div>` : ""}
+  </div>`).join("") || `<p class="lead">עוד לא נקבעו יעדים.</p>`;
+
+// monthly table
+(() => {
+  const el = document.getElementById("monthly");
+  if (!T) { el.innerHTML = `<tr><td>לא נקבע יעד הכנסה.</td></tr>`; return; }
+  const partialYear = (C.monthsMissing || []).length || C.partialMonth;
+  const g = partialYear && T.growthVsRunRatePct != null ? T.growthVsRunRatePct : T.growthPct;
+  const method = T.method === "seasonal" ? "לפי עונתיות " + DATA.baseYear
+    : T.method.indexOf("choice") > -1 ? "שווה בין החודשים (הצורה של " + DATA.baseYear + " היא צמיחה וחיובים בגושים, לא עונה)"
+    : "שווה בין החודשים (פחות מ-9 חודשים עם נתונים)";
+  document.getElementById("monthly-lead").textContent = "יעד שנתי " + ils(T.annual) + " (" + (g >= 0 ? "+" : "") + g + "% " + (partialYear ? "מהקצב השנתי של " : "מ-") + DATA.baseYear + ") · חלוקה: " + method;
+  const past = (M.months || []).reduce((a, x) => (a[x.month] = x.income, a), {});
+  let rows = `<tr><th>חודש</th><th>${esc(DATA.baseYear)} בפועל</th><th>יעד ${esc(DATA.year)}</th><th>מצטבר עד סוף הרבעון</th></tr>`;
+  T.monthly.forEach(x => {
+    const qEnd = x.month % 3 === 0 ? `<b>Q${x.month / 3}: ${ils(T.cumulativeByQuarter[x.month / 3 - 1])}</b>` : "";
+    rows += `<tr><td>${MONTHS[x.month - 1]}</td><td>${ils(past[x.month])}</td><td>${ils(x.target)}</td><td>${qEnd}</td></tr>`;
+  });
+  el.innerHTML = rows;
+})();
+
+// stop doing
+document.getElementById("stop").innerHTML = (DATA.stopDoing || []).length
+  ? `<tr><th>מה מפסיקים</th><th>מה זה מפנה</th><th>משרת</th></tr>` + DATA.stopDoing.map(s =>
+      `<tr><td>${esc(s.what)}</td><td>${esc(s.frees || "")} ${s.estimate ? '<span class="est">הערכה</span>' : ""}</td><td>${s.goal ? `<span class="gtag ${esc(s.goal)}">${esc(goalName(s.goal))}</span>` : ""}</td></tr>`).join("")
+  : `<tr><td>לא נבחרו פריטים.</td></tr>`;
+
+// AI roadmap
+document.getElementById("order").textContent = DATA.orderReason || "";
+function renderRoad() {
+  const byM = {};
+  (DATA.ai || []).forEach(a => byM[a.month] = a);
+  const withClub = (DATA.ai || []).filter(a => a.club).length;
+  document.getElementById("road-count").textContent = (DATA.ai || []).length + " הטמעות" + (withClub ? " · " + withClub + " עם הדרכה במועדון 🎓" : "");
+  let html = "";
+  for (let q = 0; q < 4; q++) {
+    html += `<div class="qrow"><div class="qlabel">Q${q + 1}</div>`;
+    for (let m = q * 3 + 1; m <= q * 3 + 3; m++) {
+      const a = byM[m];
+      if (!a) { html += `<div class="q empty"><div class="qh">${MONTHS_FULL[m - 1]}</div><p>חודש חיזוק - בלי הטמעה חדשה.</p></div>`; continue; }
+      const id = "m" + m, done = !!state.done[id];
+      html += `<div class="q ${done ? "done" : ""}">
+        <div class="qh">${MONTHS_FULL[m - 1]} · <span class="gtag ${esc(a.goal)}">${esc(goalName(a.goal))}</span></div>
+        <h3>${esc(a.process)}</h3>
+        <div class="row"><b>החסם</b>${esc(a.bottleneck)}</div>
+        <div class="row"><b>איך יודעים שעובד</b>${esc(a.metric)}</div>
+        ${a.needs ? `<div class="row"><b>מה הוא צריך</b>${esc(a.needs)}</div>` : ""}
+        <div class="row">${a.club ? `<a class="club" href="${esc(a.club.url)}" target="_blank" rel="noopener">🎓 ${esc(a.club.name)}</a>` : `<span class="noclub">אין הדרכה ייעודית - תהליך מוצע</span>`}</div>
+        <div class="first"><label><input type="checkbox" data-id="${id}" ${done ? "checked" : ""}><span><b>השבוע הראשון:</b> ${esc(a.firstStep)}</span></label></div>
+      </div>`;
+    }
+    html += `</div>`;
+  }
+  document.getElementById("road").innerHTML = html;
+  document.querySelectorAll('#road input[type=checkbox]').forEach(cb => cb.addEventListener("change", e => {
+    state.done[e.target.dataset.id] = e.target.checked; save(); renderRoad();
+  }));
+}
+renderRoad();
+
+// check-ins tab
+(() => {
+  const cks = DATA.checkins || [];
+  if (!cks.length) return;
+  document.getElementById("tabs").hidden = false;
+  const label = {works: "עובד", partial: "חלקי", not_started: "לא התחיל"};
+  document.getElementById("view-check").innerHTML = cks.slice().reverse().map(c => {
+    const gap = c.milestone ? (c.actualCumulative / c.milestone - 1) * 100 : null;
+    const off = gap !== null && gap < -15;
+    return `<div class="ck ${off ? "off" : ""}">
+      <h3>בדיקה Q${c.quarter} · ${esc(c.date)}</h3>
+      <p>${off ? `<span class="bad">פער של ${Math.abs(gap).toFixed(0)}% מאבן הדרך.</span> ` : ""}הכנסה מצטברת ${ils(c.actualCumulative)} מול ${ils(c.milestone)}${gap !== null ? ` (${gap >= 0 ? "+" : ""}${gap.toFixed(0)}%)` : ""}</p>
+      ${(c.goalsStatus || []).map(g => `<div><span class="gtag ${esc(g.goal)}">${esc(goalName(g.goal))}</span> ${esc(g.value)} מול ${esc(g.target)} <span class="${g.ok ? "ok" : "bad"}">${g.ok ? "בדרך" : "לא בדרך"}</span></div>`).join("")}
+      ${(c.ai || []).map(a => `<div style="margin-top:6px">AI ${MONTHS_FULL[(a.month || 1) - 1]}: <b>${label[a.status] || esc(a.status)}</b>${a.metricValue ? " · " + esc(a.metricValue) : ""}${a.note ? ` · <span class="${a.flag ? "bad" : ""}">${esc(a.note)}</span>` : ""}</div>`).join("")}
+    </div>`;
+  }).join("");
+  document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("active", x === b));
+    document.getElementById("view-plan").hidden = b.dataset.tab !== "plan";
+    document.getElementById("view-check").hidden = b.dataset.tab !== "check";
+    state.tab = b.dataset.tab; save();
+  }));
+  if (state.tab === "check") document.querySelector('#tabs button[data-tab=check]').click();
+})();
+
+const panel = document.getElementById("panel");
+panel.open = !!state.panel;
+panel.addEventListener("toggle", () => { state.panel = panel.open; save(); });
+document.getElementById("reset").addEventListener("click", () => { state.done = {}; save(); renderRoad(); });
+
+// tooltips open toward the free side, never off-screen
+function placeTips() {
+  document.querySelectorAll(".help").forEach(h => h.classList.toggle("flip", h.getBoundingClientRect().right < Math.min(300, innerWidth * .82)));
+}
+placeTips(); addEventListener("resize", placeTips);
+
+document.getElementById("foot").textContent = "נבנה מקובץ ההכנסות ומהראיון. הדף הוא תצלום - לעדכון מריצים שוב (׳בדיקה רבעונית׳). " + (DATA.nextCheckin ? "בדיקה רבעונית הבאה: " + DATA.nextCheckin + "." : "");
+</script>
+</body>
+</html>
