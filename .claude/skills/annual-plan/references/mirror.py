@@ -8,6 +8,8 @@ Usage:
   python3 mirror.py plans/2026-income.csv --year 2026
   python3 mirror.py plans/2026-income.csv --year 2026 --target 480000   # adds seasonal monthly targets
   python3 mirror.py ... --first-month 3 --partial-month 12   # export starts in March; December not over
+  python3 mirror.py ... --target 480000 --blocked 8:0.5,10:0.6   # August at half capacity, October (holidays) at 60%
+  python3 mirror.py ... --target 480000 --close-rate 0.3          # adds leads per month (close rate = interview answer or assumption)
 
 Output: JSON on stdout (Hebrew-safe). No network, no writes.
 """
@@ -31,6 +33,9 @@ def main():
     ap.add_argument("--first-month", type=int, help="first month the export covers (default: earliest row)")
     ap.add_argument("--last-month", type=int, help="last month the export covers (default: latest row)")
     ap.add_argument("--partial-month", type=int, help="a month that is not over yet (e.g. the current month): shown, but kept out of best/worst, averages and the seasonal shape")
+    ap.add_argument("--blocked", help="months with less working time, as month:share-available pairs, e.g. 8:0.5,10:0.6 (vacation, holidays). Their target shrinks and the rest of the year carries it")
+    ap.add_argument("--close-rate", type=float, help="share of leads that become a deal (0-1), for the leads-per-month line")
+    ap.add_argument("--close-rate-assumed", action="store_true", help="the close rate is an assumption, not an answer from the owner")
     ap.add_argument("--flat", action="store_true", help="split the target evenly: use when last year's shape came from growth or lumpy billing, not from seasons")
     a = ap.parse_args()
 
@@ -128,6 +133,12 @@ def main():
         },
     }
 
+    # "if nothing changes": next year = this year's shape at this year's pace.
+    # full months keep their actual value; partial / missing months get the average full month
+    base_monthly = [{"month": x["month"], "income": x["income"] if (x["income"] is not None and not x["partial"]) else round(avg_month)} for x in months]
+    out["baseline"] = {"annual": sum(b["income"] for b in base_monthly), "monthly": base_monthly,
+                       "note": "אותה שנה שוב: חודשים מלאים כמו שהיו, חודש חסר או חלקי = הממוצע"}
+
     if a.target:
         # spread the target by last year's shape; fall back to /12 with <9 covered months
         if len(covered_vals) >= 9 and total > 0 and not a.flat:
@@ -143,6 +154,20 @@ def main():
         else:
             monthly = {m: a.target / 12 for m in range(1, 13)}
             method = "flat (by choice)" if a.flat else "flat (<9 months of data)"
+        blocked = {}
+        if a.blocked:
+            for part in a.blocked.split(","):
+                mm, share = part.split(":")
+                blocked[int(mm)] = max(0.0, min(1.0, float(share)))
+            free = sum(monthly[m] for m in range(1, 13) if m not in blocked)
+            removed = sum(monthly[m] * (1 - blocked[m]) for m in blocked)
+            for m in blocked:
+                monthly[m] *= blocked[m]
+            if free > 0:  # the rest of the year carries what the blocked months give up
+                for m in range(1, 13):
+                    if m not in blocked:
+                        monthly[m] += removed * monthly[m] / free
+            method += " + blocked months"
         cum, q = 0.0, []
         for qi in range(4):
             cum += sum(monthly[m] for m in range(qi * 3 + 1, qi * 3 + 4))
@@ -152,9 +177,19 @@ def main():
             "growthPct": round((a.target / total - 1) * 100, 1),
             "growthVsRunRatePct": round((a.target / (avg_month * 12) - 1) * 100, 1),
             "method": method,
-            "monthly": [{"month": m, "target": round(monthly[m])} for m in range(1, 13)],
+            "monthly": [{"month": m, "target": round(monthly[m]), **({"available": blocked[m]} if m in blocked else {})} for m in range(1, 13)],
             "cumulativeByQuarter": q,
+            "gapVsBaseline": round(a.target - out["baseline"]["annual"]),
         }
+        # from the goal to the leads: how many deals the target means at last year's average deal
+        deals_year = a.target / out["avgDeal"]
+        pipe = {"avgDeal": out["avgDeal"], "dealsLastYear": out["docsCounted"],
+                "dealsYear": round(deals_year), "dealsMonth": round(deals_year / 12, 1),
+                "extraDeals": round(deals_year - out["docsCounted"])}
+        if a.close_rate:
+            pipe.update({"closeRate": a.close_rate, "closeRateAssumed": a.close_rate_assumed,
+                         "leadsMonth": round(deals_year / 12 / a.close_rate, 1)})
+        out["targetPlan"]["pipeline"] = pipe
 
     print(json.dumps(out, ensure_ascii=False, indent=2))
 
