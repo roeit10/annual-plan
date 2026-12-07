@@ -1,6 +1,6 @@
 ---
 name: annual-plan
-description: Build a one-page annual plan for a small business from last year's real numbers — reads an income export the user provides (CSV/Excel from any invoicing system), shows the year in the mirror (months, clients, concentration), runs a short interview, and produces 3 goals with a monthly revenue target and quarterly milestones, a "stop doing" list, and a month-by-month AI rollout (one new implementation a month) tied to each goal's bottleneck, pointing to the AI Business club's short tutorials where one fits. Use when the user asks for yearly goals, next-year planning, an AI roadmap for the business, or says things like "תכנון שנתי", "יעדים לשנה הבאה", "תוכנית 2027", "איך להטמיע AI בעסק השנה", "תבנה לי תוכנית שנתית מהמספרים", "annual plan", "set my goals for next year", "AI roadmap for my business". Also for the quarterly check-in: "בדיקה רבעונית", "איפה אני מול היעדים".
+description: Build a one-page annual plan for a small business from last year's real numbers — reads the year's income from whatever the user has - a connected invoicing/accounting/payments tool (MCP or API, read-only) or an export from any system (CSV/Excel, learning its format), shows the year in the mirror (months, clients, concentration), runs a short interview, and produces 3 goals with a monthly revenue target and quarterly milestones, a "stop doing" list, and a month-by-month AI rollout (one new implementation a month) tied to each goal's bottleneck, pointing to the AI Business club's short tutorials where one fits. Use when the user asks for yearly goals, next-year planning, an AI roadmap for the business, or says things like "תכנון שנתי", "יעדים לשנה הבאה", "תוכנית 2027", "איך להטמיע AI בעסק השנה", "תבנה לי תוכנית שנתית מהמספרים", "annual plan", "set my goals for next year", "AI roadmap for my business". Also for the quarterly check-in: "בדיקה רבעונית", "איפה אני מול היעדים".
 ---
 
 # תוכנית שנתית מהמספרים האמיתיים — יעדים + הטמעת AI
@@ -40,8 +40,10 @@ description: Build a one-page annual plan for a small business from last year's 
    בודקים את המדד. שלוש הטמעות בינואר זה איך שנה שלמה נגמרת בלי אף אחת.
    **הדרכות המועדון קודם** (`references/club-catalog.md`), אבל לא רק: חסם בלי הדרכה
    מתאימה מקבל תהליך בכל זאת, והדרכה שלא עונה על חסם לא נכנסת רק כי היא קיימת.
-8. **דין וחשבון על כיסוי.** בראש הדף ובראש הדוח: כמה שורות נקראו, כמה נספרו,
+8. **דין וחשבון על כיסוי.** בראש הדוח בטרמינל: כמה שורות נקראו, כמה נספרו,
    כמה הוצאו ולמה, אילו חודשים חסרים, ואילו שאלות דולגו. **מה שחסר נאמר ראשון.**
+   בדף: שורת אמון אחת שקטה מתחת לכותרת (+ תג כתום אם יש מה לבדוק), והפירוט המלא
+   בתחתית תחת "איך חושבו המספרים". הדף קודם כול תוכנית, לא דוח ביקורת.
 9. **גבולות תפקיד.** הכלי עונה על שאלה אחת: לאן העסק הולך השנה ומה עושים כדי
    להגיע. הוא לא דוח מס, לא תזרים מזומנים, לא CRM ולא תוכנית עסקית למשקיעים.
 
@@ -78,7 +80,7 @@ description: Build a one-page annual plan for a small business from last year's 
 | מה | איך בודקים | אם חסר |
 |---|---|---|
 | קונטקסט עסקי | `context/business.md` / `business-context.md` - בשורש, ב-`context/`, ובתיקייה שמעליה | האשף ב-`references/setup.md` |
-| קובץ הכנסות של השנה | הקובץ שהמשתמש נותן (CSV / Excel), או `annual-plan-settings.md` | לבקש. הוראות ייצוא ב-`references/numbers.md` |
+| הכנסות של השנה | (1) חיבור קיים: כלי MCP / API של מערכת החשבוניות, הנהלת החשבונות או הסליקה · (2) קובץ ייצוא מכל מערכת (CSV / Excel), או המיפוי השמור ב-`annual-plan-settings.md` | לבקש ייצוא. הסדר וההוראות ב-`references/numbers.md` |
 | תוכנית קיימת | `plans/*.json` | ריצה ראשונה |
 
 **יש תוכנית לשנה הנוכחית?** → זו בדיקה רבעונית, לא תוכנית חדשה. קפוץ ל"בדיקה רבעונית" למטה.
@@ -92,7 +94,7 @@ description: Build a one-page annual plan for a small business from last year's 
 
 לפי `references/numbers.md`:
 
-1. **זיהוי מבנה הקובץ** - אילו עמודות הן תאריך, לקוח, סכום, סוג מסמך, מע"מ.
+1. **זיהוי מבנה המקור** (קובץ מכל מערכת, או תשובה של חיבור ישיר) - אילו עמודות/שדות הם תאריך, לקוח, סכום, סוג מסמך, מע"מ. לא מניחים פורמט של מערכת מסוימת.
    מציגים 5 שורות לדוגמה + המיפוי שזוהה, ומאשרים ב-`AskUserQuestion`.
 2. **החלטה על מה נספר** - אם יש כמה סוגי מסמכים בקובץ: מציגים כמה שורות יש מכל
    סוג, וממליצים לפי הטבלה ב-`numbers.md`. המשתמש מאשר. ההחלטה נשמרת בהגדרות

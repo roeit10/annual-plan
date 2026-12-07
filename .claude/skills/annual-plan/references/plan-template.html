@@ -35,8 +35,13 @@
   .lead{color:var(--muted);font-size:15px;margin:0 0 18px}
   [hidden]{display:none!important}
   a{color:#5fc8ff}
-  .coverage{margin:22px 0 0;padding:16px 20px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);font-size:15px;backdrop-filter:blur(8px)}
-  .coverage b{display:block;margin-bottom:4px;color:#fff}
+  .trust{margin-top:10px;font-size:14px;color:var(--muted)}
+  .trust a{color:var(--muted);text-decoration:underline dotted;text-underline-offset:3px}
+  .trust .chip{display:inline-block;margin-inline-start:8px;padding:2px 10px;border-radius:50px;border:1px solid rgba(255,179,71,.45);color:var(--warn);font-weight:600;text-decoration:none}
+  .coverage{margin:34px 0 0;padding:14px 20px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);font-size:14px;color:var(--muted)}
+  .coverage summary{cursor:pointer;color:#fff;font-weight:600}
+  .coverage #coverage{margin-top:8px;line-height:1.8}
+  .coverage b{color:#fff;margin-inline-end:6px}
   .coverage .missing{color:var(--warn);font-weight:600}
   .alert{margin-top:14px;padding:16px 20px;background:var(--red-bg);border:1px solid rgba(255,90,95,.45);border-radius:var(--r);box-shadow:0 0 0 1px rgba(255,90,95,.08),0 10px 40px -12px rgba(255,90,95,.45)}
   .alert b{color:#ff8a8d}
@@ -176,9 +181,9 @@
     <div class="eyebrow">התוכנית השנתית · מהמספרים האמיתיים</div>
     <h1 id="title"></h1>
     <div class="sub" id="sub"></div>
+    <div class="trust" id="trust"></div>
   </header>
 
-  <div class="coverage" id="coverage"></div>
   <div class="alert" id="capacity" hidden></div>
 
   <div class="tabs" id="tabs" hidden>
@@ -188,7 +193,7 @@
 
   <div id="view-plan">
     <section>
-      <h2><span id="mirror-title"></span> <span class="help" tabindex="0" data-tip="כל המספרים כאן מחושבים מקובץ ההכנסות שנתת, לפני מע״מ, רק מהמסמכים שנספרו (ראה שורת הכיסוי). לא הערכות ולא השוואה לשוק.">?</span></h2>
+      <h2><span id="mirror-title"></span> <span class="help" tabindex="0" data-tip="כל המספרים כאן מחושבים מקובץ ההכנסות שנתת, לפני מע״מ, רק מהמסמכים שנספרו (הפירוט המלא בתחתית הדף, "איך חושבו המספרים"). לא הערכות ולא השוואה לשוק.">?</span></h2>
       <p class="lead">מה באמת קרה, מהקובץ. לא מהתחושה.</p>
       <div class="kpis">
         <div class="kpi"><div class="label">הכנסה שנתית <span class="help" tabindex="0" data-tip="סכום כל המסמכים שנספרו, לפני מע״מ. חשבוניות זיכוי מופחתות. קבלות ודרישות תשלום לא נספרות - הן לא הכנסה נוספת.">?</span></div><div class="val" id="k-total"></div><div class="note" id="k-total-n"></div></div>
@@ -237,6 +242,11 @@
 
   <div id="view-check" hidden></div>
 
+  <details class="coverage" id="cov-wrap">
+    <summary>איך חושבו המספרים</summary>
+    <div id="coverage"></div>
+  </details>
+
   <details class="panel" id="panel">
     <summary>הגדרות</summary>
     <div class="prow">
@@ -268,7 +278,16 @@ document.getElementById("title").textContent = "תוכנית " + (DATA.year || "
 document.getElementById("sub").textContent = "נבנתה " + (DATA.date || "") + " · על בסיס " + (DATA.baseYear || "");
 document.getElementById("mirror-title").textContent = (DATA.baseYear || "") + " במראה";
 
-// coverage — always first
+// coverage: one quiet trust line on top, the full breakdown at the bottom
+(() => {
+  const warn = [];
+  if (C.review) warn.push(C.review + " לבדיקה");
+  if (C.monthsMissing && C.monthsMissing.length) warn.push(C.monthsMissing.length + " חודשים חסרים");
+  if (C.rows == null) warn.push("הערכת בעל העסק, אין קובץ");
+  const open = "document.getElementById('cov-wrap').open=true";
+  document.getElementById("trust").innerHTML = (C.counted != null ? `מחושב מ-${C.counted} מסמכים שנספרו · <a href="#cov-wrap" onclick="${open}">איך חושב</a>` : "") +
+    (warn.length ? `<a class="chip" href="#cov-wrap" onclick="${open}">⚠ ${esc(warn.join(" · "))}</a>` : "");
+})();
 (() => {
   const ex = C.excludedByType ? Object.entries(C.excludedByType).map(([k, v]) => k + ": " + v).join(" · ") : "";
   const parts = [];
@@ -282,7 +301,8 @@ document.getElementById("mirror-title").textContent = (DATA.baseYear || "") + " 
   document.getElementById("coverage").innerHTML = parts.join("<br>");
 })();
 
-if (DATA.capacityWarning) {
+// capacity alert only when the levers mix does not fit the hours (never "the goal at today's pace = X hours")
+if (DATA.capacityWarning && !(DATA.levers && DATA.levers.fits)) {
   const el = document.getElementById("capacity");
   el.hidden = false;
   el.innerHTML = "<b>קיבולת:</b> " + esc(DATA.capacityWarning);
