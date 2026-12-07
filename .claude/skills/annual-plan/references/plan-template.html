@@ -148,6 +148,13 @@
   .avoid{margin-top:16px;padding:16px 20px;border-radius:var(--r);border:1px solid rgba(255,49,201,.45);background:rgba(255,49,201,.07)}
   .avoid b{color:#ff8ee0}
   .cal{font-size:12px;color:#FFB347;white-space:nowrap}
+  .levers{margin-bottom:16px}
+  .levers td.num{white-space:nowrap;font-weight:700}
+  .levers td.pos{color:#7fd6ff} .levers td.neg{color:#ff8a8d}
+  .levers tr.total td{font-weight:800;background:rgba(10,179,250,.06)}
+  .fit{margin:10px 0 0;padding:10px 16px;border-radius:16px;font-size:14px}
+  .fit.ok{border:1px solid rgba(60,230,79,.45);background:rgba(60,230,79,.07)} .fit.ok b{color:#7ef08a}
+  .fit.no{border:1px solid rgba(255,90,95,.45);background:var(--red-bg)} .fit.no b{color:#ff8a8d}
   .goal.primary{box-shadow:0 0 0 1px var(--c1),0 24px 60px -24px var(--c1)}
   .goal .pri{display:inline-block;margin-right:6px;padding:1px 10px;border-radius:50px;background:var(--c1);color:#05060c;font-size:11px;font-weight:800}
   .guard{margin-top:10px;font-size:13px;color:#ffb3b5}
@@ -201,6 +208,7 @@
       <h2>שלושה יעדים <span class="help" tabindex="0" data-tip="כל יעד: מה, עד מתי, ועל סמך מה - מספר מהקובץ או תשובה מהראיון. ׳מה צריך להיות נכון׳ הוא החשבון שמאחורי היעד.">?</span></h2>
       <p class="lead" id="goals-lead"></p>
       <div class="gap" id="gap" hidden></div>
+      <div class="levers" id="levers" hidden></div>
       <div class="goals" id="goals"></div>
       <div class="pipe" id="pipe" hidden></div>
     </section>
@@ -345,8 +353,21 @@ document.getElementById("goals").innerHTML = (DATA.goals || []).map((g, i) => `
   el.innerHTML = `<div class="g-base"><small>אם לא משנים כלום</small><b>${ils(B.annual)}</b></div>
     <div class="g-goal"><small>היעד</small><b>${ils(T.annual)}</b></div>
     <div class="g-diff"><small>הפער שהתוכנית צריכה לסגור</small><b>${ils(T.annual - B.annual)}</b></div>` +
-    (DATA.hourly ? `<div class="hourly">מחיר לשעה בפועל: היום <b>${ils(DATA.hourly.now)}</b> · היעד דורש <b>${ils(DATA.hourly.needed)}</b>${DATA.hourly.note ? " <span>(" + esc(DATA.hourly.note) + ")</span>" : ""}</div>` : "");
+    (DATA.hourly ? `<div class="hourly">מחיר לשעה בפועל: היום <b>${ils(DATA.hourly.now)}</b> · אחרי התמהיל <b>${ils(DATA.hourly.needed)}</b>${DATA.hourly.note ? " <span>(" + esc(DATA.hourly.note) + ")</span>" : ""}</div>` : "");
 })();
+// levers: how the gap closes - money AND hours per lever (more money is not more hours)
+(() => {
+  const L = DATA.levers;
+  if (!L || !(L.items || []).length) return;
+  const el = document.getElementById("levers"); el.hidden = false;
+  const h = v => v == null ? "" : (v > 0 ? "+" : "") + v + " ש׳/שבוע";
+  const sumA = L.items.reduce((a, x) => a + (x.amount || 0), 0), sumH = L.items.reduce((a, x) => a + (x.hoursWeek || 0), 0);
+  el.innerHTML = `<div class="tablewrap"><table><tr><th>איך סוגרים את הפער</th><th>מה בדיוק</th><th>כסף בשנה</th><th>שעות</th><th></th></tr>` +
+    L.items.map(x => `<tr><td><b>${esc(x.lever)}</b></td><td>${esc(x.detail || "")}</td><td class="num ${x.amount < 0 ? "neg" : "pos"}">${x.amount < 0 ? "-" : "+"}${ils(Math.abs(x.amount))}</td><td class="num">${x.hoursWeek ? h(x.hoursWeek) : "0"}</td><td><span class="src">${esc(x.basis || "")}</span></td></tr>`).join("") +
+    `<tr class="total"><td>סה״כ</td><td>${L.gap != null ? "הפער: " + ils(L.gap) : ""}</td><td class="num">+${ils(sumA)}</td><td class="num">${sumH ? h(sumH) : "0"}</td><td></td></tr></table></div>` +
+    (L.note ? `<div class="fit ${L.fits === false ? "no" : "ok"}"><b>${L.fits === false ? "לא נכנס בשעות:" : "נכנס בשעות:"}</b> ${esc(L.note)}</div>` : "");
+})();
+
 // pipeline: from the goal to deals and leads
 (() => {
   const P = T && T.pipeline;
